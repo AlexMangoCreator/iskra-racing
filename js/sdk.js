@@ -23,13 +23,14 @@ window.SDK = {
   _visBound: false,
   _eventsBound: false,
   _antiCtxBound: false,
+  _isPlatformPaused: false,
   _racesSinceFullscreen: 0,
   _lastFullscreenTime: 0,
   _lastRewardedTime: 0,
   _lastAdTime: 0,
   _pendingRoundEndAd: null,
   _adTransitionLock: false,
-  _rewardedAvailable: true,
+  _rewardedAvailable: false,
   _preloaderAttempted: false,
 
   _STORAGE_KEY: 'iskra_save_v1',
@@ -374,8 +375,9 @@ window.SDK = {
     if (!this.pkbSdk || !this._loaderDoneFlag) return;
     this._gameStartedSent = true;
 
-    // Необязательный preloader-баннер (только мобильные, строго ДО gameStarted)
-    if (!this._preloaderAttempted && this.pkbSdk.ads && this.pkbSdk.ads.preloader) {
+    // Необязательный preloader-баннер (только если явно включён в CONFIG.ADS.USE_PRELOADER, строго ДО gameStarted)
+    var usePreloader = Boolean(window.CONFIG && window.CONFIG.ADS && window.CONFIG.ADS.USE_PRELOADER);
+    if (usePreloader && !this._preloaderAttempted && this.pkbSdk.ads && this.pkbSdk.ads.preloader) {
       this._preloaderAttempted = true;
       try {
         if (this.pkbSdk.ads.preloader.isSupported) {
@@ -446,8 +448,12 @@ window.SDK = {
 
   refreshRewardedAvailability: async function () {
     if (!this.pkbSdk || !this.pkbSdk.ads || !this.pkbSdk.ads.rewarded) {
-      this._rewardedAvailable = true;
-      return this._rewardedAvailable;
+      this._rewardedAvailable = false;
+      try {
+        var btnX2Off = document.getElementById('btnX2Ad');
+        if (btnX2Off) btnX2Off.classList.add('hidden');
+      } catch (e) {}
+      return false;
     }
     try {
       if (!this.pkbSdk.ads.rewarded.isSupported) {
@@ -477,6 +483,7 @@ window.SDK = {
 
   initLocalFallback: function () {
     if (this.isReady) return;
+    this._rewardedAvailable = false;
     this._loadLocalSave();
     this._detectTouchDevice();
     if (window.LANG) {
@@ -766,11 +773,10 @@ window.SDK = {
     if (this.pkbSdk && this.pkbSdk.ads && this.pkbSdk.ads.rewarded) {
       return Boolean(this.pkbSdk.ads.rewarded.isSupported && this._rewardedAvailable);
     }
-    return true;
+    return false;
   },
 
   showRewarded: async function (onReward) {
-    var self = this;
     if (this.isAdShowing || this._adTransitionLock) return false;
 
     if (this.pkbSdk && this.pkbSdk.ads && this.pkbSdk.ads.rewarded) {
@@ -818,19 +824,9 @@ window.SDK = {
       }
     }
 
-    // Локальный fallback (вне iframe Пикабу Игр, например при тесте на GitHub Pages)
-    return new Promise(function (resolve) {
-      self._enterAdState();
-      setTimeout(function () {
-        self._exitAdState();
-        self._lastRewardedTime = Date.now();
-        self._lastAdTime = self._lastRewardedTime;
-        if (typeof onReward === 'function') {
-          try { onReward(); } catch (e) {}
-        }
-        resolve(true);
-      }, 350);
-    });
+    // Если Пикабу SDK недоступен (например, заблокирован AdBlock), награда без рекламы не выдаётся
+    this._rewardedAvailable = false;
+    return false;
   },
 
   queueRoundEndAd: function (ctx) {
@@ -850,6 +846,13 @@ window.SDK = {
     if (this.isAdShowing) return false;
     var adsCfg = (window.CONFIG && window.CONFIG.ADS) ? window.CONFIG.ADS : null;
     if (!adsCfg || !adsCfg.USE_FULLSCREEN_ON_END) return false;
+
+    var minRaces = (typeof adsCfg.FULLSCREEN_MIN_RACES_BETWEEN === 'number' && adsCfg.FULLSCREEN_MIN_RACES_BETWEEN > 0)
+      ? adsCfg.FULLSCREEN_MIN_RACES_BETWEEN
+      : 1;
+    if ((this._racesSinceFullscreen || 0) < minRaces) {
+      return false;
+    }
 
     var nowTs = Date.now();
     var rewGraceSec = (typeof adsCfg.POST_REWARDED_GRACE_SEC === 'number') ? adsCfg.POST_REWARDED_GRACE_SEC : 25;
@@ -999,12 +1002,16 @@ window.SDK = {
     var authBtn = document.getElementById('btnPkbAuthSignIn');
     if (authBtn && self.pkbSdk && self.pkbSdk.auth && typeof self.pkbSdk.auth.openAuthDialog === 'function') {
       authBtn.addEventListener('click', async function () {
+        self._isPlatformPaused = true;
         self.handlePause();
         try {
           await self.pkbSdk.auth.openAuthDialog();
         } catch (e) {
         } finally {
-          self.handleResume();
+          self._isPlatformPaused = false;
+          if (!self.isAdShowing && !document.hidden) {
+            self.handleResume();
+          }
         }
         self.player = self.pkbSdk.player || self.player;
         if (self.pkbSdk.player && self.pkbSdk.player.isAuthorized) {
