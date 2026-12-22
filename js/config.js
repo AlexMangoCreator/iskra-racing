@@ -82,7 +82,7 @@ window.CONFIG = {
     USE_FULLSCREEN_ON_END: true,
     USE_STICKY_BANNER: false,
     FULLSCREEN_UNLOCK_REP: 0,
-    FULLSCREEN_MIN_RACES_BETWEEN: 2,   // По рекомендации Пикабу Игр: показывать fullscreen не чаще раза в 2 завершённых заезда
+    FULLSCREEN_MIN_RACES_BETWEEN: 1,   // По рекомендации Пикабу Игр: показывать fullscreen не чаще раза в 2 завершённых заезда
     FULLSCREEN_COOLDOWN_SEC: 120,      // Интервал в 120 сек также контролируется Пикабу Игры SDK (canShow)
     POST_REWARDED_GRACE_SEC: 25        // Мягкая пауза 25 сек после Rewarded (x2 / ремонт), чтобы не показывать 2 рекламы подряд
   }

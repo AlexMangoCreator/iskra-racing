@@ -400,6 +400,7 @@ window.SDK = {
       if (typeof this.pkbSdk.gameStarted === 'function') {
         this.pkbSdk.gameStarted();
       }
+      this.refreshRewardedAvailability();
     } catch (e) {}
   },
 
@@ -446,7 +447,7 @@ window.SDK = {
     }
   },
 
-  refreshRewardedAvailability: async function () {
+  refreshRewardedAvailability: async function (allowShowBtn) {
     if (!this.pkbSdk || !this.pkbSdk.ads || !this.pkbSdk.ads.rewarded) {
       this._rewardedAvailable = false;
       try {
@@ -466,7 +467,14 @@ window.SDK = {
     }
     try {
       var btnX2 = document.getElementById('btnX2Ad');
-      if (btnX2 && !this._rewardedAvailable) btnX2.classList.add('hidden');
+      if (btnX2) {
+        if (!this._rewardedAvailable) {
+          btnX2.classList.add('hidden');
+        } else if (allowShowBtn) {
+          btnX2.classList.remove('hidden');
+          if (typeof window._fitActiveOverlayNow === 'function') window._fitActiveOverlayNow();
+        }
+      }
     } catch (e) {}
     return this._rewardedAvailable;
   },
@@ -562,8 +570,8 @@ window.SDK = {
       }
 
       this.isReady = true;
+      await this._trySendGameStarted();
       await this.refreshRewardedAvailability();
-      this._trySendGameStarted();
       if (window.GAME && window.GAME.onSDKReady) window.GAME.onSDKReady();
     } catch (err) {
       this.pkbSdk = null;

@@ -318,7 +318,93 @@
     document.documentElement.style.setProperty('--app-h', vh + 'px');
     document.documentElement.style.setProperty('--app-w', vw + 'px');
     syncFrameMetricAttrs(w, vh);
+    if (typeof fitActiveOverlayPanels === 'function') requestAnimationFrame(fitActiveOverlayPanels);
   }
+
+  /* PIKABU_AUTOFIT_NO_SCROLL_V211: Авто-подгонка ВСЕХ видимых оверлеев и модалок на всех устройствах (0 скроллов!) */
+  function fitActiveOverlayPanels() {
+    var vh = (window.visualViewport && window.visualViewport.height)
+      ? Math.round(window.visualViewport.height)
+      : (document.documentElement.clientHeight || window.innerHeight || 720);
+    var availH = Math.max(260, vh - 16);
+
+    var overlays = document.querySelectorAll('.overlay:not(.hidden)');
+    for (var i = 0; i < overlays.length; i++) {
+      var ov = overlays[i];
+      var panel = ov.querySelector(':scope > .panel') || ov.querySelector('.panel');
+      if (!panel) continue;
+
+      panel.style.transform = '';
+      panel.style.marginTop = '';
+      panel.style.marginBottom = '';
+
+      if (ov.id === 'resultOverlay') {
+        var podWrap = document.getElementById('resultPodiumWrap');
+        var podH = (podWrap && !podWrap.classList.contains('hidden')) ? (podWrap.offsetHeight + 8) : 0;
+        var panelH = panel.scrollHeight;
+        var maxPanelH = Math.max(210, availH - podH);
+        if (panelH > maxPanelH && panelH > 0) {
+          var sc = Math.max(0.55, Math.min(1, maxPanelH / panelH));
+          panel.style.transform = 'scale(' + sc.toFixed(4) + ')';
+          var shrinkPx = Math.round(panelH * (1 - sc) * 0.5);
+          panel.style.marginTop = (-shrinkPx) + 'px';
+          panel.style.marginBottom = (-shrinkPx) + 'px';
+        }
+      } else {
+        var ph = panel.scrollHeight;
+        if (ph > availH && ph > 0) {
+          var s = Math.max(0.56, Math.min(1, availH / ph));
+          panel.style.transform = 'scale(' + s.toFixed(4) + ')';
+        }
+      }
+    }
+  }
+  window._fitActiveOverlayNow = fitActiveOverlayPanels;
+
+  (function _bindAutoFitObserverV211() {
+    var _fitRaf = 0;
+    function scheduleFit() {
+      if (_fitRaf) return;
+      _fitRaf = requestAnimationFrame(function () {
+        _fitRaf = 0;
+        fitActiveOverlayPanels();
+      });
+    }
+    if (typeof MutationObserver !== 'undefined') {
+      var obs = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var t = muts[i].target;
+          if (!t || !t.nodeType) continue;
+          if (t.classList && t.classList.contains('overlay')) {
+            if (!t.classList.contains('hidden')) { scheduleFit(); return; }
+          } else if (t.closest && t.closest('.overlay:not(.hidden)')) {
+            scheduleFit(); return;
+          }
+        }
+      });
+      var startObs = function () {
+        if (document.body) {
+          obs.observe(document.body, {
+            attributes: true,
+            attributeFilter: ['class'],
+            childList: true,
+            subtree: true
+          });
+          scheduleFit();
+        }
+      };
+      if (document.body) startObs();
+      else document.addEventListener('DOMContentLoaded', startObs);
+    }
+    window.addEventListener('orientationchange', function () {
+      setTimeout(scheduleFit, 120);
+      setTimeout(scheduleFit, 350);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleFit);
+    }
+  })();
+
   /* PORTRAIT_ROTATE_GUARD_V173 */
   function isMobileLandscapeNow() {
     var vw = (window.visualViewport && window.visualViewport.width) ? Math.round(window.visualViewport.width) : window.innerWidth;
@@ -1090,6 +1176,7 @@
         window.SDK.flushCloudSync(false);
       }
     }
+    if (typeof fitActiveOverlayPanels === 'function') requestAnimationFrame(fitActiveOverlayPanels);
   }
 
   function updateAllStatsUI() {
@@ -1936,7 +2023,11 @@
       repBtn.textContent = isRu ? 'Целая ✓' : '100% ✓';
     } else {
       var repairCost = window.SDK.getRepairCost(car);
-      if (data.money >= repairCost) {
+      var _canAdRep = !window.SDK.isRewardedAvailable || window.SDK.isRewardedAvailable();
+      if (data.money >= repairCost && _canAdRep) {
+        var repDualWrap = document.createElement('div');
+        repDualWrap.className = 'ya-rep-dual';
+
         repBtn.className = 'btn btn-sm btn-ok';
         repBtn.textContent = (isRu ? 'Починить ' : 'Repair ') + repairCost + '$';
         repBtn.addEventListener('click', function () {
@@ -1948,7 +2039,37 @@
           updateAllStatsUI();
           renderShopUI();
         });
-      } else if (!window.SDK.isRewardedAvailable || window.SDK.isRewardedAvailable()) {
+        repDualWrap.appendChild(repBtn);
+
+        var adRepBtn = document.createElement('button');
+        adRepBtn.type = 'button';
+        adRepBtn.className = 'btn btn-sm btn-ad';
+        adRepBtn.textContent = isRu ? '▶ 100% (рекл.)' : '▶ 100% (Ad)';
+        adRepBtn.addEventListener('click', function () {
+          if (window.SDK && window.SDK.isAdShowing) return;
+          playUiClick();
+          window.SDK.showRewarded(function () {
+            window.SDK.setCarHp(car.id, effMaxHp);
+            window.SDK.saveAll();
+            updateAllStatsUI();
+            renderShopUI();
+          });
+        });
+        repDualWrap.appendChild(adRepBtn);
+        repBtn = repDualWrap;
+      } else if (data.money >= repairCost) {
+        repBtn.className = 'btn btn-sm btn-ok';
+        repBtn.textContent = (isRu ? 'Починить ' : 'Repair ') + repairCost + '$';
+        repBtn.addEventListener('click', function () {
+          if (repairCost <= 0 || data.money < repairCost) return;
+          playCashSound();
+          data.money = Math.max(0, Math.round(data.money - repairCost));
+          window.SDK.setCarHp(car.id, effMaxHp);
+          window.SDK.saveAll();
+          updateAllStatsUI();
+          renderShopUI();
+        });
+      } else if (_canAdRep) {
         /* YANDEX_RULE_452_REPAIR_V208: RV даёт бонусные 100% HP, но продолжить игру можно бесплатно (50% HP) */
         var repBtnWrap = document.createElement('div');
         repBtnWrap.className = 'ya-rep-dual';
@@ -1996,7 +2117,7 @@
     }
 
     repCard.appendChild(repInfo);
-    repCard.appendChild(repBtn);
+    if (repBtn && !repBtn.parentNode) repCard.appendChild(repBtn);
     upgEl.appendChild(repCard);
 
     // Тюнинг: доступен ТОЛЬКО для купленной машины /* UPG_PROGRESS_BARS_V190 */
@@ -2851,6 +2972,7 @@
     }
 
     if (descEl) descEl.innerHTML = html;
+    if (typeof fitActiveOverlayPanels === 'function') requestAnimationFrame(fitActiveOverlayPanels);
   }
 
   function finishRace(reason) {
@@ -3015,7 +3137,7 @@
     if (_canX2Career) btnX2.classList.remove('hidden');
     else btnX2.classList.add('hidden');
     if (window.SDK && typeof window.SDK.refreshRewardedAvailability === 'function') {
-      window.SDK.refreshRewardedAvailability();
+      window.SDK.refreshRewardedAvailability(roundEarnedMoney > 0 && reason !== 'WRECK' && !x2Used);
     }
 
     window._lastRaceWasWreck = wasWreck;
@@ -6044,7 +6166,7 @@ function render() {
     if (_canX2Circ) btnX2.classList.remove('hidden');
     else btnX2.classList.add('hidden');
     if (window.SDK && typeof window.SDK.refreshRewardedAvailability === 'function') {
-      window.SDK.refreshRewardedAvailability();
+      window.SDK.refreshRewardedAvailability(roundEarnedMoney > 0 && !x2Used);
     }
 
     var btnRest = document.getElementById('btnRestart');
