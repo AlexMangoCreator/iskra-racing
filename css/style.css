@@ -8197,7 +8197,7 @@ html, body {
 }
 
 /* 3. Окно финиша (#resultOverlay): компактный подиум + таблица итогов + 3 кнопки ВСЕГДА без скролла! */
-#resultOverlay {
+#resultOverlay:not(.hidden) {
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -8350,3 +8350,54 @@ html, body, #hud, .overlay, .loader-overlay, .countdown-overlay {
   overscroll-behavior: none !important;
 }
 /* === PIKABU_FINAL_POLISH_V211_END === */
+
+/* === PIKABU_CRITICAL_AUDIT_V212_START === */
+/* Железный приоритет скрытия (.hidden) над любыми ID- и class-правилами display: flex/block !important */
+[hidden],
+.hidden,
+.overlay.hidden,
+#loaderOverlay.hidden,
+#storyOverlay.hidden,
+#countdownOverlay.hidden,
+#hud.hidden,
+#afkWarnHud.hidden,
+#comboHud.hidden,
+#circuitMinimap.hidden,
+#touchControls.hidden,
+.portrait-controls.hidden,
+#menuOverlay.hidden,
+#careerOverlay.hidden,
+#shopOverlay.hidden,
+#achievementsOverlay.hidden,
+#achToast.hidden,
+#achClaimBar.hidden,
+#achTabMedalsPane.hidden,
+#achTabStatsPane.hidden,
+#shopTabOverview.hidden,
+#shopTabTuning.hidden,
+#shopRepairDot.hidden,
+#shopUpgDot.hidden,
+#shopNewCarBadge.hidden,
+#achRewardBadge.hidden,
+#btnOpenShop #shopNewCarBadge.hidden,
+#btnOpenAchievements #achRewardBadge.hidden,
+#settingsOverlay.hidden,
+#controlsOverlay.hidden,
+#pauseOverlay.hidden,
+#resultOverlay.hidden,
+#resultPodiumWrap.hidden,
+#btnX2Ad.hidden,
+#repairModalOverlay.hidden,
+#btnRepairModalNow.hidden,
+#careerModeModalOverlay.hidden,
+#hcInfoModalOverlay.hidden,
+#confirmSkinOverlay.hidden,
+#confirmResetOverlay.hidden,
+#carBuyCongratsOverlay.hidden,
+#nikaAffordOverlay.hidden,
+#dailyRewardOverlay.hidden,
+#circuitOverlay.hidden,
+#rotateOverlay.hidden {
+  display: none !important;
+}
+/* === PIKABU_CRITICAL_AUDIT_V212_END === */
