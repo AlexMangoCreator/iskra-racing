@@ -8164,3 +8164,189 @@ html, body {
   -webkit-backdrop-filter: none !important;
 }
 /* === YANDEX_PERF_V209_END === */
+
+/* === PIKABU_NO_SCROLL_ALL_DEVICES_V210_START === */
+/* 1. Полное скрытие любых системных скроллбаров на Windows/macOS/Linux/iOS/Android во всех браузерах */
+html, body, .overlay, .panel, .panel-wide, .ya-lb-list, .ach-stats-list, .story-text {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.overlay::-webkit-scrollbar,
+.panel::-webkit-scrollbar,
+.panel-wide::-webkit-scrollbar,
+.ya-lb-list::-webkit-scrollbar,
+.ach-stats-list::-webkit-scrollbar,
+.story-text::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* 2. Железный запрет прокрутки страницы и оверлеев целиком */
+html, body {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+.overlay {
+  overflow: hidden !important;
+  padding: 8px !important;
+  box-sizing: border-box !important;
+}
+
+/* 3. Окно финиша (#resultOverlay): компактный подиум + таблица итогов + 3 кнопки ВСЕГДА без скролла! */
+#resultOverlay {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 8px 10px !important;
+  overflow: hidden !important;
+}
+
+#resultOverlay .result-podium-wrap {
+  flex: 0 1 auto !important;
+  width: min(320px, 86%) !important;
+  max-width: 320px !important;
+  margin: 0 auto !important;
+}
+
+#resultOverlay #resultPodiumCanvas {
+  width: 100% !important;
+  height: auto !important;
+  max-height: clamp(82px, 19vh, 168px) !important;
+  max-height: clamp(82px, 19dvh, 168px) !important;
+  object-fit: contain !important;
+}
+
+#resultOverlay .panel {
+  flex: 0 1 auto !important;
+  overflow: hidden !important;
+  max-height: none !important;
+  padding: 13px 16px 22px 16px !important;
+  transform-origin: center center !important;
+}
+
+#resultOverlay #resultTitle {
+  font-size: clamp(18px, 3vh, 22px) !important;
+  margin: 0 0 4px !important;
+}
+
+#resultOverlay #resultPlace {
+  font-size: clamp(14px, 2.3vh, 17px) !important;
+  margin: 0 0 5px !important;
+}
+
+#resultOverlay .result-summary-card {
+  gap: 4px !important;
+  padding: 7px 10px !important;
+  margin-top: 2px !important;
+}
+
+#resultOverlay .res-row {
+  font-size: 12.5px !important;
+  line-height: 1.2 !important;
+}
+
+#resultOverlay .res-row.res-total {
+  padding-top: 5px !important;
+  font-size: 13.5px !important;
+}
+
+#resultOverlay .res-unlock-banner,
+#resultOverlay .res-damage-banner,
+#resultOverlay .res-afk-banner {
+  margin-top: 5px !important;
+  padding: 4px 8px !important;
+  font-size: 11.5px !important;
+  line-height: 1.22 !important;
+}
+
+#resultOverlay .menu-buttons {
+  margin-top: 10px !important;
+  gap: 7px !important;
+}
+
+#resultOverlay .menu-buttons .btn {
+  padding-top: 9px !important;
+  padding-bottom: 9px !important;
+  font-size: 14px !important;
+}
+
+/* На невысоких экранах (ноутбуки 720p, 4:3 800x600, iPhone SE 667px, Android 640px) дополнительно поджимаем подиум */
+@media (max-height: 760px) {
+  #resultOverlay {
+    gap: 4px !important;
+    padding: 6px 8px !important;
+  }
+  #resultOverlay #resultPodiumCanvas {
+    max-height: clamp(68px, 16vh, 128px) !important;
+    max-height: clamp(68px, 16dvh, 128px) !important;
+  }
+  #resultOverlay .panel {
+    padding: 10px 14px 18px 14px !important;
+  }
+  #resultOverlay .menu-buttons {
+    margin-top: 8px !important;
+    gap: 6px !important;
+  }
+  #resultOverlay .menu-buttons .btn {
+    padding-top: 8px !important;
+    padding-bottom: 8px !important;
+    font-size: 13px !important;
+  }
+}
+
+@media (max-height: 580px) {
+  #resultOverlay .result-podium-wrap {
+    display: none !important;
+  }
+}
+
+/* 4. Все остальные панели: уменьшаем избыточный нижний отступ (был 38px), чтобы не вызывать лишний скролл */
+#menuOverlay .panel,
+#settingsOverlay .panel,
+#careerOverlay .panel,
+#shopOverlay .panel,
+#achievementsOverlay .panel,
+#circuitOverlay .panel,
+#controlsOverlay .panel,
+#pauseOverlay .panel {
+  padding-bottom: 24px !important;
+  overflow: hidden !important;
+  max-height: none !important;
+  transform-origin: center center !important;
+}
+
+#careerModeModalOverlay > .panel.mode-select-panel,
+#repairModalOverlay > .panel,
+#hcInfoModalOverlay > .panel,
+#confirmSkinOverlay > .panel,
+#confirmResetOverlay > .panel,
+#dailyRewardOverlay > .panel,
+#carBuyCongratsOverlay > .panel,
+#nikaAffordOverlay > .panel {
+  overflow: hidden !important;
+  max-height: none !important;
+  transform-origin: center center !important;
+}
+/* === PIKABU_NO_SCROLL_ALL_DEVICES_V210_END === */
+
+/* === PIKABU_FINAL_POLISH_V211_START === */
+/* Убираем transform из panelBounce, чтобы анимация не перебивала авто-масштаб scale() при открытии любого окна */
+@keyframes panelBounce {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.panel {
+  animation: panelBounce 0.16s ease-out !important;
+}
+/* Страховка от горизонтального и вертикального скролла на iPad/iPhone/Android/Ноутбуках */
+html, body, #hud, .overlay, .loader-overlay, .countdown-overlay {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+/* === PIKABU_FINAL_POLISH_V211_END === */
