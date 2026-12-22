@@ -471,8 +471,11 @@ window.SDK = {
         if (!this._rewardedAvailable) {
           btnX2.classList.add('hidden');
         } else if (allowShowBtn) {
-          btnX2.classList.remove('hidden');
-          if (typeof window._fitActiveOverlayNow === 'function') window._fitActiveOverlayNow();
+          var resOv = document.getElementById('resultOverlay');
+          if (resOv && !resOv.classList.contains('hidden')) {
+            btnX2.classList.remove('hidden');
+            if (typeof window._fitActiveOverlayNow === 'function') window._fitActiveOverlayNow();
+          }
         }
       }
     } catch (e) {}
@@ -813,7 +816,7 @@ window.SDK = {
 
         this.refreshRewardedAvailability();
 
-        if (result && result.rendered && result.reward === true) {
+        if (result && result.reward === true && result.rendered !== false) {
           this._lastRewardedTime = Date.now();
           this._lastAdTime = this._lastRewardedTime;
           if (typeof onReward === 'function') {

@@ -328,9 +328,18 @@
       : (document.documentElement.clientHeight || window.innerHeight || 720);
     var availH = Math.max(260, vh - 16);
 
+    var allOvs = document.querySelectorAll('.overlay');
+    for (var hi = 0; hi < allOvs.length; hi++) {
+      if (allOvs[hi].classList.contains('hidden')) {
+        var hp = allOvs[hi].querySelector('.panel');
+        if (hp) { hp.style.transform = ''; hp.style.marginTop = ''; hp.style.marginBottom = ''; }
+      }
+    }
     var overlays = document.querySelectorAll('.overlay:not(.hidden)');
     for (var i = 0; i < overlays.length; i++) {
       var ov = overlays[i];
+      var cs = window.getComputedStyle ? window.getComputedStyle(ov) : null;
+      if (cs && cs.display === 'none') continue;
       var panel = ov.querySelector(':scope > .panel') || ov.querySelector('.panel');
       if (!panel) continue;
 
@@ -8025,3 +8034,27 @@ function drawVictoryTrophy(ctx, cx, baseY, place) {
   }
 })();
 /* NIKA_AFFORD_HINT_V186_END */
+
+/* === PIKABU_SHOP_RV_SYNC_V212_START === */
+(function () {
+  function bindShopRvRefresh() {
+    var btnShop = document.getElementById('btnOpenShop');
+    if (!btnShop || btnShop._pkbRvSyncV212) return;
+    btnShop._pkbRvSyncV212 = true;
+    btnShop.addEventListener('click', function () {
+      if (!window.SDK || typeof window.SDK.refreshRewardedAvailability !== 'function') return;
+      var prev = window.SDK.isRewardedAvailable ? window.SDK.isRewardedAvailable() : false;
+      window.SDK.refreshRewardedAvailability(false).then(function (nowAvail) {
+        var shopOv = document.getElementById('shopOverlay');
+        if (nowAvail !== prev && shopOv && !shopOv.classList.contains('hidden')) {
+          if (window.GAME && typeof window.GAME.onSDKReady === 'function') {
+            window.GAME.onSDKReady();
+          }
+        }
+      }).catch(function () {});
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindShopRvRefresh);
+  else bindShopRvRefresh();
+})();
+/* === PIKABU_SHOP_RV_SYNC_V212_END === */
