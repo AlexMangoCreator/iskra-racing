@@ -8401,3 +8401,106 @@ html, body, #hud, .overlay, .loader-overlay, .countdown-overlay {
   display: none !important;
 }
 /* === PIKABU_CRITICAL_AUDIT_V212_END === */
+
+/* === PIKABU_ZERO_SCROLL_ALL_DEVICES_V213_START === */
+html,
+body,
+#hud,
+.overlay,
+.loader-overlay,
+.story-overlay,
+.countdown-overlay,
+.rotate-overlay {
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  overscroll-behavior: none !important;
+  touch-action: none !important;
+}
+
+.overlay .panel,
+.overlay .panel-wide,
+.overlay > .panel,
+#menuOverlay .panel,
+#careerOverlay .panel,
+#shopOverlay .panel,
+#shopOverlay .panel-wide,
+#achievementsOverlay .panel,
+#achievementsOverlay .ach-panel,
+#settingsOverlay .panel,
+#controlsOverlay .panel,
+#controlsOverlay .controls-panel,
+#pauseOverlay .panel,
+#resultOverlay .panel,
+#circuitOverlay .panel,
+#circuitOverlay .circuit-panel,
+#repairModalOverlay > .panel,
+#repairModalOverlay .panel.repair-modal-panel,
+#careerModeModalOverlay > .panel.mode-select-panel,
+#careerModeModalOverlay .mode-select-panel,
+#hcInfoModalOverlay > .panel,
+#hcInfoModalOverlay .panel.repair-modal-panel,
+#confirmSkinOverlay > .panel,
+#confirmSkinOverlay .panel.repair-modal-panel,
+#confirmResetOverlay > .panel,
+#confirmResetOverlay .panel.repair-modal-panel,
+#carBuyCongratsOverlay > .panel.nika-congrats-panel,
+#nikaAffordOverlay > .panel.nika-afford-panel,
+#dailyRewardOverlay > .panel,
+#dailyRewardOverlay .daily-modal-panel {
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  max-height: none !important;
+  touch-action: manipulation !important;
+  transform-origin: center center !important;
+}
+
+#achievementsOverlay .ach-stats-list,
+.ach-stats-list {
+  max-height: none !important;
+  overflow: hidden !important;
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+  gap: 4px !important;
+  padding-right: 0 !important;
+}
+#achievementsOverlay .ach-stat-row,
+.ach-stat-row {
+  padding: 4px 9px !important;
+}
+#achievementsOverlay .ach-stat-label,
+.ach-stat-label {
+  font-size: 11.5px !important;
+  line-height: 1.15 !important;
+}
+#achievementsOverlay .ach-stat-val,
+.ach-stat-val {
+  padding: 2px 7px !important;
+  font-size: 11px !important;
+}
+
+#storyOverlay .story-text,
+.story-text,
+.ya-lb-list {
+  max-height: none !important;
+  overflow: hidden !important;
+  overflow-y: hidden !important;
+  overflow-x: hidden !important;
+}
+
+#loaderOverlay .loader-box,
+#storyOverlay .story-box {
+  transform-origin: center center !important;
+}
+
+.hidden,
+[hidden],
+.overlay.hidden,
+#resultOverlay.hidden,
+#touchControls.hidden,
+.portrait-controls.hidden,
+#btnX2Ad.hidden {
+  display: none !important;
+}
+/* === PIKABU_ZERO_SCROLL_ALL_DEVICES_V213_END === */
