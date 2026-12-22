@@ -10,7 +10,7 @@ window.SDK = {
   sdkMutedMusic: false,
   soundEnabled: true,
   musicEnabled: true,
-  showTouchControls: ('ontouchstart' in window) || (navigator.maxTouchPoints > 0),
+  showTouchControls: true, /* PIKABU_TOUCH_DEFAULT_ON_V213 */
   onPauseCallback: null,
   onResumeCallback: null,
 
@@ -404,14 +404,21 @@ window.SDK = {
     } catch (e) {}
   },
 
+  _TOUCH_PREF_KEY: 'spark_racer_touch_v1',
+
+  saveTouchPref: function (enabled) {
+    try { localStorage.setItem(this._TOUCH_PREF_KEY, enabled ? '1' : '0'); } catch (e) {}
+  },
+
   _detectTouchDevice: function () {
-    var hasTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-    var isCoarse = false;
+    /* PIKABU_TOUCH_DEFAULT_ON_V213: кнопки на экране ВКЛ по умолчанию на всех устройствах */
+    var enabled = true;
     try {
-      isCoarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      var saved = localStorage.getItem(this._TOUCH_PREF_KEY);
+      if (saved === '0') enabled = false;
+      else if (saved === '1') enabled = true;
     } catch (e) {}
-    var narrow = (window.innerWidth || 1024) <= 820;
-    this.showTouchControls = Boolean(hasTouch && (isCoarse || narrow));
+    this.showTouchControls = enabled;
   },
 
   _showRevisionConflictModal: function () {

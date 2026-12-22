@@ -323,10 +323,15 @@
 
   /* PIKABU_AUTOFIT_NO_SCROLL_V211: Авто-подгонка ВСЕХ видимых оверлеев и модалок на всех устройствах (0 скроллов!) */
   function fitActiveOverlayPanels() {
+    var vw = (window.visualViewport && window.visualViewport.width)
+      ? Math.round(window.visualViewport.width)
+      : (document.documentElement.clientWidth || window.innerWidth || 420);
     var vh = (window.visualViewport && window.visualViewport.height)
       ? Math.round(window.visualViewport.height)
       : (document.documentElement.clientHeight || window.innerHeight || 720);
-    var availH = Math.max(260, vh - 16);
+    var frameW = (vw <= 540) ? vw : Math.min(vw, Math.round(vh * 0.64));
+    var availW = Math.max(240, frameW - 16);
+    var availH = Math.max(240, vh - 14);
 
     var allOvs = document.querySelectorAll('.overlay');
     for (var hi = 0; hi < allOvs.length; hi++) {
@@ -335,6 +340,7 @@
         if (hp) { hp.style.transform = ''; hp.style.marginTop = ''; hp.style.marginBottom = ''; }
       }
     }
+
     var overlays = document.querySelectorAll('.overlay:not(.hidden)');
     for (var i = 0; i < overlays.length; i++) {
       var ov = overlays[i];
@@ -351,9 +357,12 @@
         var podWrap = document.getElementById('resultPodiumWrap');
         var podH = (podWrap && !podWrap.classList.contains('hidden')) ? (podWrap.offsetHeight + 8) : 0;
         var panelH = panel.scrollHeight;
-        var maxPanelH = Math.max(210, availH - podH);
-        if (panelH > maxPanelH && panelH > 0) {
-          var sc = Math.max(0.55, Math.min(1, maxPanelH / panelH));
+        var panelW = panel.scrollWidth;
+        var maxPanelH = Math.max(190, availH - podH);
+        var scH = (panelH > maxPanelH && panelH > 0) ? (maxPanelH / panelH) : 1;
+        var scW = (panelW > availW && panelW > 0) ? (availW / panelW) : 1;
+        var sc = Math.max(0.42, Math.min(1, scH, scW));
+        if (sc < 0.998) {
           panel.style.transform = 'scale(' + sc.toFixed(4) + ')';
           var shrinkPx = Math.round(panelH * (1 - sc) * 0.5);
           panel.style.marginTop = (-shrinkPx) + 'px';
@@ -361,9 +370,37 @@
         }
       } else {
         var ph = panel.scrollHeight;
-        if (ph > availH && ph > 0) {
-          var s = Math.max(0.56, Math.min(1, availH / ph));
+        var pw = panel.scrollWidth;
+        var sH = (ph > availH && ph > 0) ? (availH / ph) : 1;
+        var sW = (pw > availW && pw > 0) ? (availW / pw) : 1;
+        var s = Math.max(0.42, Math.min(1, sH, sW));
+        if (s < 0.998) {
           panel.style.transform = 'scale(' + s.toFixed(4) + ')';
+        }
+      }
+    }
+
+    var loaderOv = document.getElementById('loaderOverlay');
+    if (loaderOv && !loaderOv.classList.contains('hidden')) {
+      var lb = loaderOv.querySelector('.loader-box');
+      if (lb) {
+        lb.style.transform = '';
+        var lbh = lb.scrollHeight;
+        if (lbh > availH && lbh > 0) {
+          lb.style.transform = 'scale(' + Math.max(0.50, availH / lbh).toFixed(4) + ')';
+        }
+      }
+    }
+
+    var storyOv = document.getElementById('storyOverlay');
+    if (storyOv && !storyOv.classList.contains('hidden')) {
+      var sb = storyOv.querySelector('.story-box');
+      if (sb) {
+        sb.style.transform = '';
+        var sbh = sb.scrollHeight;
+        var maxStoryH = Math.max(170, availH - 120);
+        if (sbh > maxStoryH && sbh > 0) {
+          sb.style.transform = 'scale(' + Math.max(0.52, maxStoryH / sbh).toFixed(4) + ')';
         }
       }
     }
@@ -6937,6 +6974,7 @@ function render() {
   document.getElementById('btnToggleTouch').addEventListener('click', function () {
     playUiClick();
     window.SDK.showTouchControls = !window.SDK.showTouchControls;
+    if (window.SDK && typeof window.SDK.saveTouchPref === 'function') window.SDK.saveTouchPref(window.SDK.showTouchControls);
     updateTouchVisibility();
     document.getElementById('btnToggleTouch').textContent =
       window.LANG.t(window.SDK.showTouchControls ? 'touchOn' : 'touchOff');
@@ -8058,3 +8096,28 @@ function drawVictoryTrophy(ctx, cx, baseY, place) {
   else bindShopRvRefresh();
 })();
 /* === PIKABU_SHOP_RV_SYNC_V212_END === */
+
+/* === PIKABU_NO_SCROLL_INPUT_GUARD_V213_START === */
+(function () {
+  if (window._pkbNoScrollGuardV213) return;
+  window._pkbNoScrollGuardV213 = true;
+
+  var blockKeys = { Space: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, PageUp: 1, PageDown: 1 };
+  window.addEventListener('keydown', function (e) {
+    if (window.CONTROLS && window.CONTROLS.isListening && window.CONTROLS.isListening()) return;
+    if (blockKeys[e.code]) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  window.addEventListener('wheel', function (e) {
+    e.preventDefault();
+  }, { passive: false });
+
+  window.addEventListener('scroll', function () {
+    if (window.scrollX !== 0 || window.scrollY !== 0) {
+      try { window.scrollTo(0, 0); } catch (e) {}
+    }
+  }, { passive: true });
+})();
+/* === PIKABU_NO_SCROLL_INPUT_GUARD_V213_END === */
