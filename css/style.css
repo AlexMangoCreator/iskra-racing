@@ -8663,3 +8663,43 @@ body,
   display: none !important;
 }
 /* === PIKABU_ACH_FIXED_FRAME_V214_END === */
+
+/* === DESKTOP_BACKDROP_V216_START === */
+/* Атмосферный затемнённый фон по бокам на ПК и планшетах (0 нагрузки на FPS, без скроллбаров) */
+@media (min-width: 541px) {
+  body::before {
+    content: "";
+    position: fixed;
+    inset: -24px;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    background-color: #070a10;
+    background-image: url('../assets/ui/menu_bg.jpg');
+    background-position: center center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    filter: blur(8px) brightness(0.40) contrast(1.06) saturate(0.86);
+    transform: scale(1.06) translateZ(0);
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    user-select: none;
+    background:
+      radial-gradient(ellipse 68% 85% at 50% 50%, rgba(7, 10, 16, 0.18) 0%, rgba(5, 8, 13, 0.68) 72%, rgba(3, 5, 9, 0.88) 100%),
+      linear-gradient(180deg, rgba(6, 9, 15, 0.42) 0%, rgba(6, 9, 15, 0.14) 50%, rgba(6, 9, 15, 0.48) 100%);
+  }
+
+  #gameCanvas {
+    z-index: 1;
+    border-left: 2px solid rgba(255, 255, 255, 0.11) !important;
+    border-right: 2px solid rgba(255, 255, 255, 0.11) !important;
+    box-shadow: 0 0 65px rgba(0, 0, 0, 0.94), 0 0 22px rgba(0, 0, 0, 0.85) !important;
+  }
+}
+/* === DESKTOP_BACKDROP_V216_END === */
