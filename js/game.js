@@ -353,6 +353,7 @@
       panel.style.marginTop = '';
       panel.style.marginBottom = '';
 
+      if (ov.id === 'achievementsOverlay') continue;
       if (ov.id === 'resultOverlay') {
         var podWrap = document.getElementById('resultPodiumWrap');
         var podH = (podWrap && !podWrap.classList.contains('hidden')) ? (podWrap.offsetHeight + 8) : 0;
@@ -8097,10 +8098,10 @@ function drawVictoryTrophy(ctx, cx, baseY, place) {
 })();
 /* === PIKABU_SHOP_RV_SYNC_V212_END === */
 
-/* === PIKABU_NO_SCROLL_INPUT_GUARD_V213_START === */
+/* === PIKABU_NO_SCROLL_INPUT_GUARD_V214_START === */
 (function () {
-  if (window._pkbNoScrollGuardV213) return;
-  window._pkbNoScrollGuardV213 = true;
+  if (window._pkbNoScrollGuardV214) return;
+  window._pkbNoScrollGuardV214 = true;
 
   var blockKeys = { Space: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, PageUp: 1, PageDown: 1 };
   window.addEventListener('keydown', function (e) {
@@ -8111,6 +8112,15 @@ function drawVictoryTrophy(ctx, cx, baseY, place) {
   }, { passive: false });
 
   window.addEventListener('wheel', function (e) {
+    var scroller = (e.target && e.target.closest) ? e.target.closest('#achievementsList, #achStatsList') : null;
+    if (scroller && scroller.scrollHeight > scroller.clientHeight + 1) {
+      var dy = e.deltaY || 0;
+      var atTop = scroller.scrollTop <= 0;
+      var atBot = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1;
+      if ((dy < 0 && !atTop) || (dy > 0 && !atBot)) {
+        return;
+      }
+    }
     e.preventDefault();
   }, { passive: false });
 
@@ -8120,4 +8130,4 @@ function drawVictoryTrophy(ctx, cx, baseY, place) {
     }
   }, { passive: true });
 })();
-/* === PIKABU_NO_SCROLL_INPUT_GUARD_V213_END === */
+/* === PIKABU_NO_SCROLL_INPUT_GUARD_V214_END === */

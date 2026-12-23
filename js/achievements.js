@@ -606,7 +606,7 @@
       }
       if (!hasOnCurrent) currentPage = sum.firstPage;
     }
-    renderUI();
+    renderUI(true);
   }
   /* ACH_CLAIM_REWARDS_V200_END */
 
@@ -667,10 +667,10 @@
   function changePage(delta) {
     var tp = totalPages();
     currentPage = (currentPage + delta + tp) % tp;
-    renderUI();
+    renderUI(true);
   }
 
-  function renderUI() {
+  function renderUI(resetScroll) {
     check(true);
     syncMenuRewardBadge();
     var grid = document.getElementById('achievementsList');
@@ -717,6 +717,7 @@
       pageLbl.textContent = pTitle + '  (' + (currentPage + 1) + '/' + totalPages() + ')';
     }
 
+    var _prevAchScrollTop = resetScroll ? 0 : (grid.scrollTop || 0);
     grid.innerHTML = '';
     var start = currentPage * PER_PAGE;
     var end = Math.min(LIST.length, start + PER_PAGE);
@@ -781,6 +782,7 @@
         });
       })(btns[bi]);
     }
+    grid.scrollTop = resetScroll ? 0 : _prevAchScrollTop;
   }
   function reset() {
     data = {
@@ -980,7 +982,11 @@
     }
     if (pMed) pMed.classList.toggle('hidden', achActiveTab !== 'medals');
     if (pSt) pSt.classList.toggle('hidden', achActiveTab !== 'stats');
-    if (achActiveTab === 'stats') renderAchStatsTab();
+    if (achActiveTab === 'stats') {
+      renderAchStatsTab();
+      var _stEl = document.getElementById('achStatsList');
+      if (_stEl) _stEl.scrollTop = 0;
+    }
   }
 
   function bindAchTabs() {
