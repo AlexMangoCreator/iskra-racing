@@ -8504,3 +8504,162 @@ body,
   display: none !important;
 }
 /* === PIKABU_ZERO_SCROLL_ALL_DEVICES_V213_END === */
+
+/* === PIKABU_ACH_FIXED_FRAME_V214_START === */
+/* Фиксированная рамка окна «ДОСТИЖЕНИЯ» без прыжков размера + внутренний скролл карточек и всегда видимая кнопка НАЗАД */
+#achievementsOverlay > .panel.panel-wide.ach-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: min(650px, 100%) !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  padding: 18px 18px 26px 18px !important;
+  margin: 0 auto !important;
+  overflow: hidden !important;
+  transform: none !important;
+  box-sizing: border-box !important;
+}
+
+#achievementsOverlay #achTitle,
+#achievementsOverlay #achTabs,
+#achievementsOverlay #achCounterText,
+#achievementsOverlay #achClaimBar,
+#achievementsOverlay .ach-pager,
+#achievementsOverlay #btnAchBack {
+  flex: 0 0 auto !important;
+}
+
+#achievementsOverlay #btnAchBack {
+  margin-top: 2px !important;
+  margin-bottom: 0 !important;
+}
+
+/* Однострочный заголовок страницы, чтобы полоса «◀ Название (X/15) ▶» никогда не прыгала по высоте */
+#achievementsOverlay .ach-pager {
+  min-height: 44px !important;
+  margin-bottom: 8px !important;
+}
+#achievementsOverlay #achPageLabel {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  min-width: 0 !important;
+  height: 40px !important;
+  line-height: 22px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 8px !important;
+  box-sizing: border-box !important;
+}
+
+/* Средняя часть вкладок занимает строго оставшуюся высоту внутри фиксированного окна */
+#achievementsOverlay #achTabMedalsPane:not(.hidden),
+#achievementsOverlay #achTabStatsPane:not(.hidden) {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  margin-bottom: 8px !important;
+  box-sizing: border-box !important;
+}
+
+#achievementsOverlay #achTabMedalsPane.hidden,
+#achievementsOverlay #achTabStatsPane.hidden,
+#achievementsOverlay #achClaimBar.hidden {
+  display: none !important;
+}
+
+/* Внутренний скролл только внутри списков карточек и статистики (внешняя страница площадки заблокирована) */
+#achievementsOverlay #achievementsList,
+#achievementsOverlay #achStatsList {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin-bottom: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  touch-action: pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding-right: 5px !important;
+  padding-bottom: 4px !important;
+  box-sizing: border-box !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(232, 190, 99, 0.55) rgba(10, 14, 20, 0.45) !important;
+}
+
+#achievementsOverlay #achievementsList *,
+#achievementsOverlay #achStatsList * {
+  touch-action: pan-y !important;
+}
+
+#achievementsOverlay #achievementsList::-webkit-scrollbar,
+#achievementsOverlay #achStatsList::-webkit-scrollbar {
+  display: block !important;
+  width: 5px !important;
+  height: 5px !important;
+}
+#achievementsOverlay #achievementsList::-webkit-scrollbar-track,
+#achievementsOverlay #achStatsList::-webkit-scrollbar-track {
+  background: rgba(10, 14, 20, 0.45) !important;
+  border-radius: 4px !important;
+}
+#achievementsOverlay #achievementsList::-webkit-scrollbar-thumb,
+#achievementsOverlay #achStatsList::-webkit-scrollbar-thumb {
+  background: rgba(232, 190, 99, 0.55) !important;
+  border-radius: 4px !important;
+}
+#achievementsOverlay #achievementsList::-webkit-scrollbar-thumb:hover,
+#achievementsOverlay #achStatsList::-webkit-scrollbar-thumb:hover {
+  background: rgba(246, 196, 36, 0.85) !important;
+}
+
+/* Карточки и строки статистики не сжимаются внутри flex-скролла */
+#achievementsOverlay #achievementsList .ach-card,
+#achievementsOverlay #achStatsList .ach-stat-row {
+  flex: 0 0 auto !important;
+}
+
+#achievementsOverlay #achStatsList {
+  gap: 5px !important;
+}
+#achievementsOverlay #achStatsList .ach-stat-row {
+  padding: 6px 12px !important;
+}
+#achievementsOverlay #achStatsList .ach-stat-label {
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+}
+#achievementsOverlay #achStatsList .ach-stat-val {
+  padding: 3px 8px !important;
+  font-size: 11.5px !important;
+}
+
+@media (max-width: 400px), (max-height: 640px) {
+  #achievementsOverlay > .panel.panel-wide.ach-panel {
+    padding: 13px 13px 22px 13px !important;
+  }
+  #achievementsOverlay #achPageLabel {
+    font-size: 11.5px !important;
+    height: 36px !important;
+  }
+}
+
+/* Железный приоритет скрытия .hidden в самом конце файла */
+.hidden,
+[hidden],
+.overlay.hidden,
+#achievementsOverlay.hidden,
+#resultOverlay.hidden,
+#touchControls.hidden,
+.portrait-controls.hidden,
+#btnX2Ad.hidden {
+  display: none !important;
+}
+/* === PIKABU_ACH_FIXED_FRAME_V214_END === */
