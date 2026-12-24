@@ -37,6 +37,7 @@ window.SDK = {
   _LOCAL_SAVE_KEY: 'ram_sprint_save_v3',
   _cloudSyncTimer: null,
   _cloudSyncDirty: false,
+  _cloudNeedsFlush: false, /* PIKABU_CLOUD_SYNC_V218 */
   _lastCloudSyncAt: 0,
   _lastSyncedJson: '',
   _pendingSyncJson: '',
@@ -333,10 +334,11 @@ window.SDK = {
       try { localStorage.setItem(this._LOCAL_SAVE_KEY, JSON.stringify(this.saveData)); } catch (e) {}
     } else {
       this._loadLocalSave();
-      // Если в облаке пусто, а локальный прогресс уже есть — сразу запишем его в облако
-      if (this.pkbSdk && this.pkbSdk.storage) {
+      // Если в облаке пусто, записываем туда локальный прогресс ТОЛЬКО если игрок уже что-то наиграл (не пустой нулевой сейв)
+      if (this.pkbSdk && this.pkbSdk.storage && this._hasMeaningfulProgress()) {
         try {
           this.pkbSdk.storage.set(this._STORAGE_KEY, this._buildCloudPayload());
+          this._cloudNeedsFlush = true;
         } catch (e) {}
       }
     }
@@ -348,8 +350,55 @@ window.SDK = {
     }
   },
 
+  _hasMeaningfulProgress: function () {
+    var d = this.saveData;
+    if (!d || typeof d !== 'object') return false;
+    if ((Number(d.money) || 0) > 0) return true;
+    if ((Number(d.rep) || 0) > 0) return true;
+    if (Array.isArray(d.ownedCars) && d.ownedCars.length > 1) return true;
+    if (d.selectedCar && d.selectedCar !== 'hatch') return true;
+    if (this.getTotalUpgradesCount() > 0) return true;
+    if (d.trackDifficulty && Object.keys(d.trackDifficulty).length > 0) return true;
+    if (d.ownedSkins && Object.keys(d.ownedSkins).length > 0) return true;
+    if (d.trackBestTimes && Object.keys(d.trackBestTimes).length > 0) return true;
+    if (d.circuitData && Object.keys(d.circuitData).length > 0) return true;
+    if (d.dailyReward && typeof d.dailyReward === 'object') return true;
+    if (d.ach && typeof d.ach === 'object') {
+      if (d.ach.unlocked && Object.keys(d.ach.unlocked).length > 0) return true;
+      if (d.ach.stats && (Number(d.ach.stats.races) || 0) > 0) return true;
+    }
+    if (window.ACHIEVEMENTS && typeof window.ACHIEVEMENTS.exportData === 'function') {
+      try {
+        var curAch = window.ACHIEVEMENTS.exportData();
+        if (curAch && curAch.unlocked && Object.keys(curAch.unlocked).length > 0) return true;
+        if (curAch && curAch.stats && (Number(curAch.stats.races) || 0) > 0) return true;
+      } catch (e) {}
+    }
+    return false;
+  },
+
+  _syncAfterAuth: function () {
+    if (!this.pkbSdk) return;
+    this.player = this.pkbSdk.player || this.player;
+    if (!this._isPlayerAuthorized()) return;
+    var cloudObj = null;
+    try {
+      if (this.pkbSdk.storage && typeof this.pkbSdk.storage.get === 'function') {
+        cloudObj = this.pkbSdk.storage.get(this._STORAGE_KEY);
+      }
+    } catch (e) {}
+    if (cloudObj && typeof cloudObj === 'object' && Object.keys(cloudObj).length > 0) {
+      this._applyLoadedCloudData(cloudObj);
+    } else if (this._hasMeaningfulProgress()) {
+      this.saveAll(true, true);
+    }
+  },
+
   _buildCloudPayload: function () {
     var copy = JSON.parse(JSON.stringify(this.saveData));
+    if (!copy.ach && window.ACHIEVEMENTS && typeof window.ACHIEVEMENTS.exportData === 'function') {
+      try { copy.ach = window.ACHIEVEMENTS.exportData(); } catch (e) {}
+    }
     try {
       var stRaw = localStorage.getItem('spark_racer_story_tracks_v2');
       if (stRaw) copy.storyTracks = JSON.parse(stRaw);
@@ -537,7 +586,7 @@ window.SDK = {
     try {
       var initPromise = window.PkbSDK.init();
       var timeoutPromise = new Promise(function (_, reject) {
-        setTimeout(function () { reject(new Error('PkbSDK init timeout')); }, 3500);
+        setTimeout(function () { reject(new Error('PkbSDK init timeout')); }, 10000);
       });
       var sdk = await Promise.race([initPromise, timeoutPromise]);
       if (!sdk) throw new Error('Empty PkbSDK');
@@ -549,6 +598,7 @@ window.SDK = {
         this._eventsBound = true;
         sdk.on('userAuthorized', function (user) {
           self.player = sdk.player || user || self.player;
+          self._syncAfterAuth();
           try {
             var ov = document.getElementById('hcInfoModalOverlay');
             if (ov && !ov.classList.contains('hidden') && document.getElementById('btnPkbAuthSignIn')) {
@@ -603,21 +653,21 @@ window.SDK = {
     var self = this;
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
-        self.flushCloudSync(true);
+        self.flushCloudSync(true, true);
         self.handlePause();
       } else {
         if (!self.isAdShowing && !self._isPlatformPaused) self.handleResume();
       }
     });
     window.addEventListener('blur', function () {
-      self.flushCloudSync(true);
+      self.flushCloudSync(true, true);
       self.handlePause();
     });
     window.addEventListener('focus', function () {
       if (!document.hidden && !self.isAdShowing && !self._isPlatformPaused) self.handleResume();
     });
     window.addEventListener('pagehide', function () {
-      self.flushCloudSync(true);
+      self.flushCloudSync(true, true);
     });
   },
 
@@ -681,31 +731,49 @@ window.SDK = {
       clearTimeout(this._cloudSyncTimer);
       this._cloudSyncTimer = null;
     }
-    if (!this._cloudSyncDirty) return;
+    var needSet = this._cloudSyncDirty;
+    var needFlush = Boolean(flushNow && (this._cloudSyncDirty || this._cloudNeedsFlush));
+    if (!needSet && !needFlush) return;
+
     var payloadJson = this._pendingSyncJson || JSON.stringify(this.saveData);
     this._cloudSyncDirty = false;
-    if (payloadJson === this._lastSyncedJson && !flushNow) return;
+    if (payloadJson === this._lastSyncedJson && !needFlush) return;
 
     this._lastSyncedJson = payloadJson;
     this._lastCloudSyncAt = Date.now();
 
     if (this.pkbSdk && this.pkbSdk.storage) {
       try {
-        var payloadObj = this._buildCloudPayload();
-        this.pkbSdk.storage.set(this._STORAGE_KEY, payloadObj);
+        if (needSet) {
+          var payloadObj = this._buildCloudPayload();
+          this.pkbSdk.storage.set(this._STORAGE_KEY, payloadObj);
+          this._cloudNeedsFlush = true;
+        }
         if (flushNow && typeof this.pkbSdk.storage.flush === 'function') {
+          this._cloudNeedsFlush = false;
+          var self = this;
           this.pkbSdk.storage.flush().then(function (res) {
             if (res && !res.success && res.reason) {
-              console.warn('Pikabu storage.flush:', res.reason);
+              if (res.reason === 'REVISION_CONFLICT') {
+                self._showRevisionConflictModal();
+              } else {
+                console.warn('Pikabu storage.flush:', res.reason);
+              }
             }
           }).catch(function () {});
         }
       } catch (e) {}
+    } else {
+      this._cloudNeedsFlush = false;
     }
   },
 
-  flushCloudSync: function (force) {
-    if (!this._cloudSyncDirty) return;
+  flushCloudSync: function (force, immediateNow) {
+    if (!this._cloudSyncDirty && !(force && this._cloudNeedsFlush)) return;
+    if (immediateNow) {
+      this._execCloudSync(true);
+      return;
+    }
     var now = Date.now();
     var elapsed = now - (this._lastCloudSyncAt || 0);
     if (force && elapsed >= 1500) {
@@ -713,7 +781,7 @@ window.SDK = {
       return;
     }
     if (elapsed >= this._CLOUD_SYNC_MIN_GAP_MS) {
-      this._execCloudSync(Boolean(force));
+      this._execCloudSync(true);
       return;
     }
     var waitMs = Math.max(400, this._CLOUD_SYNC_MIN_GAP_MS - elapsed);
@@ -737,17 +805,25 @@ window.SDK = {
     var jsonStr = JSON.stringify(this.saveData);
     try { localStorage.setItem(this._LOCAL_SAVE_KEY, jsonStr); } catch (e) {}
 
-    // Сразу обновляем локальный снимок внутри sdk.storage (синхронно, без лишних сетевых flush)
+    // Сразу обновляем локальный снимок внутри sdk.storage (синхронно)
     if (this.pkbSdk && this.pkbSdk.storage && typeof this.pkbSdk.storage.set === 'function') {
-      try { this.pkbSdk.storage.set(this._STORAGE_KEY, this._buildCloudPayload()); } catch (e) {}
+      try {
+        this.pkbSdk.storage.set(this._STORAGE_KEY, this._buildCloudPayload());
+        this._cloudNeedsFlush = true;
+      } catch (e) {}
     }
 
-    if (jsonStr === this._lastSyncedJson && !force) return;
+    if (jsonStr === this._lastSyncedJson && !force) {
+      if ((immediate || force) && this._cloudNeedsFlush) {
+        this.flushCloudSync(true, Boolean(force));
+      }
+      return;
+    }
     this._pendingSyncJson = jsonStr;
     this._cloudSyncDirty = true;
 
     if (force || immediate) {
-      this.flushCloudSync(true);
+      this.flushCloudSync(true, Boolean(force));
       return;
     }
 
@@ -757,7 +833,7 @@ window.SDK = {
     if (this._cloudSyncTimer) clearTimeout(this._cloudSyncTimer);
     var self = this;
     this._cloudSyncTimer = setTimeout(function () {
-      self._execCloudSync(false);
+      self._execCloudSync(true);
     }, delay);
   },
 
@@ -1033,7 +1109,7 @@ window.SDK = {
         }
         self.player = self.pkbSdk.player || self.player;
         if (self.pkbSdk.player && self.pkbSdk.player.isAuthorized) {
-          self.saveAll(true, true);
+          self._syncAfterAuth();
           if (window.GAME && window.GAME.onSDKReady) window.GAME.onSDKReady();
           self.openLeaderboard();
         }
